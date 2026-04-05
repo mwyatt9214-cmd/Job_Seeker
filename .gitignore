@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+*.pyc
+
+# Environment
+.env
+
+# Outputs — tailored documents stay local, never committed
+outputs/
+
+# Alembic
+alembic/versions/*.pyc
+
+# Coverage
+.coverage
+coverage.xml
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

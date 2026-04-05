@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Seeker — Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #222535;
+      --border: #2e3148;
+      --text: #e2e8f0;
+      --muted: #8892a4;
+      --accent: #6366f1;
+
+      --discovered: #475569;
+      --tailoring:  #7c3aed;
+      --applied:    #2563eb;
+      --screening:  #0891b2;
+      --phone:      #0891b2;
+      --interview:  #d97706;
+      --final:      #ea580c;
+      --offer:      #16a34a;
+      --accepted:   #15803d;
+      --rejected:   #dc2626;
+      --withdrawn:  #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    header h1 { font-size: 18px; font-weight: 700; letter-spacing: -.3px; }
+    header h1 span { color: var(--accent); }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    #last-updated { color: var(--muted); font-size: 12px; }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+    .btn:hover { opacity: .85; }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:hover { background: var(--surface2); opacity: 1; }
+
+    /* ── Main layout ─────────────────────────────────────────── */
+    main { padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
+    section { margin-bottom: 32px; }
+    h2 { font-size: 13px; font-weight: 600; text-transform: uppercase;
+         letter-spacing: .08em; color: var(--muted); margin-bottom: 14px; }
+
+    /* ── Pipeline cards ──────────────────────────────────────── */
+    .cards { display: flex; flex-wrap: wrap; gap: 12px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      min-width: 110px;
+      flex: 1;
+    }
+    .card .label { font-size: 11px; color: var(--muted); text-transform: uppercase;
+                   letter-spacing: .07em; margin-bottom: 6px; }
+    .card .count { font-size: 32px; font-weight: 700; line-height: 1; }
+    .card.total .count { color: var(--text); }
+    .card.applied   .count { color: var(--applied); }
+    .card.screening .count { color: var(--screening); }
+    .card.interview .count { color: var(--interview); }
+    .card.offer     .count { color: var(--offer); }
+    .card.accepted  .count { color: var(--accepted); }
+    .card.rejected  .count { color: var(--rejected); }
+
+    /* ── Stale banner ────────────────────────────────────────── */
+    #stale-section { display: none; }
+    .stale-banner {
+      background: #431407;
+      border: 1px solid #9a3412;
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+    .stale-banner .stale-title {
+      font-size: 13px; font-weight: 600; color: #fb923c; margin-bottom: 10px;
+    }
+    .stale-row {
+      display: flex; gap: 12px; align-items: center;
+      padding: 6px 0; border-top: 1px solid #7c2d1233;
+      font-size: 13px;
+    }
+    .stale-row .company { font-weight: 600; flex: 1; }
+    .stale-row .role { color: var(--muted); flex: 2; }
+    .stale-row .days { color: #f97316; font-size: 12px; white-space: nowrap; }
+
+    /* ── Filters ─────────────────────────────────────────────── */
+    .filters {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    }
+    .filter-group { display: flex; align-items: center; gap: 6px; }
+    .filter-group label { font-size: 12px; color: var(--muted); }
+    select, input[type="text"] {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 5px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    select:focus, input:focus { border-color: var(--accent); }
+    input[type="text"] { width: 200px; }
+
+    /* ── Applications table ──────────────────────────────────── */
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      background: var(--surface2);
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    tbody tr {
+      border-top: 1px solid var(--border);
+      cursor: pointer;
+      transition: background .1s;
+    }
+    tbody tr:hover { background: var(--surface2); }
+    tbody td { padding: 11px 14px; vertical-align: middle; }
+    .company-cell { font-weight: 600; }
+    .role-cell { color: var(--muted); font-size: 13px; max-width: 260px;
+                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Status pill */
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+    .pill-discovered { background: #47556920; color: #94a3b8; }
+    .pill-tailoring  { background: #7c3aed20; color: #a78bfa; }
+    .pill-applied    { background: #2563eb20; color: #60a5fa; }
+    .pill-screening  { background: #0891b220; color: #38bdf8; }
+    .pill-phone_screen { background: #0891b220; color: #38bdf8; }
+    .pill-interview  { background: #d9770620; color: #fbbf24; }
+    .pill-final_round { background: #ea580c20; color: #fb923c; }
+    .pill-offer      { background: #16a34a20; color: #4ade80; }
+    .pill-accepted   { background: #15803d20; color: #34d399; }
+    .pill-rejected   { background: #dc262620; color: #f87171; }
+    .pill-withdrawn  { background: #47556920; color: #94a3b8; }
+
+    .workday-badge {
+      display: inline-block;
+      background: #1e3a5f;
+      color: #60a5fa;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    .date-cell { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .source-cell { color: var(--muted); font-size: 12px; }
+
+    /* ── Detail drawer ───────────────────────────────────────── */
+    #drawer-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.55);
+      z-index: 200;
+    }
+    #drawer {
+      position: fixed; top: 0; right: -520px; bottom: 0;
+      width: 500px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 201;
+      transition: right .25s ease;
+      overflow-y: auto;
+      padding: 24px;
+    }
+    #drawer.open { right: 0; }
+    #drawer-overlay.open { display: block; }
+    .drawer-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      margin-bottom: 20px;
+    }
+    .drawer-company { font-size: 18px; font-weight: 700; }
+    .drawer-role { color: var(--muted); margin-top: 2px; font-size: 14px; }
+    .close-btn {
+      background: none; border: none; color: var(--muted);
+      font-size: 22px; cursor: pointer; line-height: 1; padding: 2px;
+    }
+    .close-btn:hover { color: var(--text); }
+    .drawer-meta {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      margin-bottom: 20px;
+    }
+    .meta-item .meta-label { font-size: 11px; color: var(--muted);
+                              text-transform: uppercase; letter-spacing: .07em; }
+    .meta-item .meta-val { font-size: 13px; margin-top: 2px; }
+    .drawer-section-title {
+      font-size: 12px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .07em; color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 16px; margin-top: 16px; margin-bottom: 10px;
+    }
+    .event-row {
+      display: flex; gap: 10px; padding: 8px 0;
+      border-top: 1px solid var(--border)33;
+      font-size: 13px;
+    }
+    .event-date { color: var(--muted); font-size: 11px; white-space: nowrap; min-width: 90px; }
+    .event-type { font-weight: 600; }
+    .event-notes { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+    /* ── Status update form ──────────────────────────────────── */
+    .status-form {
+      display: flex; gap: 8px; align-items: center; margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .status-form select { flex: 1; min-width: 140px; }
+    .status-form input  { flex: 2; min-width: 180px; }
+
+    /* ── Add application modal ───────────────────────────────── */
+    #modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.65); z-index: 300;
+      align-items: center; justify-content: center;
+    }
+    #modal-overlay.open { display: flex; }
+    #modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    #modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 20px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    .field label { display: block; font-size: 11px; color: var(--muted);
+                   text-transform: uppercase; letter-spacing: .07em; margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text); padding: 7px 10px; font-size: 13px; outline: none;
+    }
+    .field textarea { resize: vertical; min-height: 70px; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+    /* ── Empty & loading states ──────────────────────────────── */
+    .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .empty .icon { font-size: 40px; margin-bottom: 12px; }
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Tailor panel ────────────────────────────────────────── */
+    .tailor-jd {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text); padding: 8px 10px;
+      font-size: 12px; resize: vertical; min-height: 110px; outline: none;
+      font-family: inherit;
+    }
+    .tailor-jd:focus { border-color: var(--accent); }
+    .tailor-result {
+      margin-top: 14px; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px; display: none;
+    }
+    .tailor-result h4 {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .07em; color: var(--accent); margin-bottom: 8px;
+    }
+    .tailor-result p, .tailor-result li {
+      font-size: 12px; color: var(--muted); line-height: 1.6;
+    }
+    .tailor-result ul { padding-left: 16px; margin-top: 4px; }
+    .tailor-block { margin-bottom: 14px; }
+    .tailor-cover {
+      white-space: pre-wrap; font-size: 12px; color: var(--text);
+      line-height: 1.7; background: var(--bg); border-radius: 6px;
+      padding: 10px 12px; border: 1px solid var(--border);
+    }
+    .tailor-running {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 13px; color: var(--muted); margin-top: 10px;
+    }
+
+    /* ── Toast ───────────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px 18px;
+      font-size: 13px; z-index: 999;
+      opacity: 0; pointer-events: none;
+      transition: opacity .2s;
+    }
+    #toast.show { opacity: 1; }
+    #toast.success { border-color: #16a34a; color: #4ade80; }
+    #toast.error   { border-color: #dc2626; color: #f87171; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Job <span>Seeker</span></h1>
+  <div class="header-right">
+    <span id="last-updated">—</span>
+    <button class="btn btn-ghost" onclick="refresh()">↻ Refresh</button>
+    <button class="btn" onclick="openModal()">+ Log Application</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- Pipeline cards -->
+  <section>
+    <h2>Pipeline</h2>
+    <div class="cards" id="pipeline-cards">
+      <div class="spinner"></div>
+    </div>
+  </section>
+
+  <!-- Stale applications -->
+  <section id="stale-section">
+    <h2>Needs Attention</h2>
+    <div class="stale-banner">
+      <div class="stale-title">⚠ Applications with no activity in 10+ days</div>
+      <div id="stale-list"></div>
+    </div>
+  </section>
+
+  <!-- Applications table -->
+  <section>
+    <h2>Applications</h2>
+    <div class="filters" style="margin-bottom:14px">
+      <div class="filter-group">
+        <label>Status</label>
+        <select id="f-status" onchange="applyFilters()">
+          <option value="">All</option>
+          <option>discovered</option><option>tailoring</option><option>applied</option>
+          <option>screening</option><option>phone_screen</option><option>interview</option>
+          <option>final_round</option><option>offer</option><option>accepted</option>
+          <option>rejected</option><option>withdrawn</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Source</label>
+        <select id="f-source" onchange="applyFilters()">
+          <option value="">All</option>
+          <option>indeed</option><option>linkedin</option><option>ziprecruiter</option>
+          <option>gmail_referral</option><option>company_site</option>
+          <option>referral</option><option>other</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Sector</label>
+        <select id="f-sector" onchange="applyFilters()">
+          <option value="">All</option>
+          <option>automotive</option><option>aerospace</option>
+          <option>consumer_electronics</option><option>renewable_energy</option>
+          <option>industrial_automation</option><option>semiconductor</option>
+          <option>food_beverage</option><option>mining_materials</option>
+          <option>startup</option><option>other</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Workday</label>
+        <select id="f-workday" onchange="applyFilters()">
+          <option value="">All</option>
+          <option value="true">Workday only</option>
+          <option value="false">Non-Workday</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <input type="text" id="f-search" placeholder="Search company or role…" oninput="applyFilters()" />
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Source</th>
+            <th>Sector</th>
+            <th>Applied</th>
+            <th>Last Activity</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="app-tbody">
+          <tr><td colspan="8" class="empty"><div class="spinner"></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<!-- Detail drawer -->
+<div id="drawer-overlay" onclick="closeDrawer()"></div>
+<div id="drawer">
+  <div class="drawer-header">
+    <div>
+      <div class="drawer-company" id="d-company">—</div>
+      <div class="drawer-role" id="d-role">—</div>
+    </div>
+    <button class="close-btn" onclick="closeDrawer()">×</button>
+  </div>
+  <div id="d-pill"></div>
+  <div class="drawer-meta" id="d-meta"></div>
+
+  <div class="drawer-section-title">Update Status</div>
+  <div class="status-form">
+    <select id="d-new-status">
+      <option>discovered</option><option>tailoring</option><option>applied</option>
+      <option>screening</option><option>phone_screen</option><option>interview</option>
+      <option>final_round</option><option>offer</option><option>accepted</option>
+      <option>rejected</option><option>withdrawn</option>
+    </select>
+    <input type="text" id="d-status-note" placeholder="Optional note…" />
+    <button class="btn" onclick="updateStatus()">Save</button>
+  </div>
+
+  <div class="drawer-section-title">Timeline</div>
+  <div id="d-events"></div>
+
+  <div class="drawer-section-title">Log Event</div>
+  <div class="status-form">
+    <select id="d-event-type">
+      <option>note</option><option>recruiter_outreach</option>
+      <option>interview_scheduled</option><option>interview_completed</option>
+      <option>offer_received</option><option>follow_up_sent</option>
+      <option>rejection</option>
+    </select>
+    <input type="text" id="d-event-note" placeholder="Notes…" />
+    <button class="btn" onclick="logEvent()">Add</button>
+  </div>
+
+  <div id="d-workday-section" style="display:none">
+    <div class="drawer-section-title">Workday Checklist</div>
+    <button class="btn btn-ghost" style="width:100%" onclick="fetchChecklist()">
+      Generate Checklist
+    </button>
+    <pre id="d-checklist" style="margin-top:12px;font-size:11px;
+      background:var(--surface2);border-radius:6px;padding:12px;
+      white-space:pre-wrap;color:var(--muted);display:none"></pre>
+  </div>
+
+  <div class="drawer-section-title">Tailor Resume &amp; Cover Letter</div>
+  <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+    Company, role, and URL are pre-filled from this application.
+    Paste the full job description below and run.
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <textarea id="d-jd-text" class="tailor-jd"
+      placeholder="Paste the full job description here…"></textarea>
+    <button class="btn" onclick="runTailoring()">
+      ✦ Run Tailoring Pipeline
+    </button>
+  </div>
+  <div id="d-tailor-running" class="tailor-running" style="display:none">
+    <span class="spinner"></span> Analyzing JD and generating tailored content…
+  </div>
+  <div id="d-tailor-result" class="tailor-result">
+    <div class="tailor-block">
+      <h4>JD Analysis</h4>
+      <div id="d-tailor-analysis"></div>
+    </div>
+    <div class="tailor-block">
+      <h4>Tailored Executive Summary</h4>
+      <div id="d-tailor-summary" class="tailor-cover"></div>
+    </div>
+    <div class="tailor-block">
+      <h4>Resume Bullets to Add / Rewrite</h4>
+      <div id="d-tailor-bullets"></div>
+    </div>
+    <div class="tailor-block">
+      <h4>Cover Letter</h4>
+      <div id="d-tailor-cover" class="tailor-cover"></div>
+    </div>
+    <div style="margin-top:10px">
+      <span id="d-tailor-folder" style="font-size:11px;color:var(--muted)"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Add application modal -->
+<div id="modal-overlay">
+  <div id="modal">
+    <h3>Log New Application</h3>
+    <div class="form-grid">
+      <div class="field"><label>Company *</label><input id="m-company" placeholder="Siemens Energy" /></div>
+      <div class="field"><label>Role *</label><input id="m-role" placeholder="Director of Manufacturing Engineering" /></div>
+      <div class="field full"><label>Job URL</label><input id="m-url" placeholder="https://..." /></div>
+      <div class="field">
+        <label>Source</label>
+        <select id="m-source">
+          <option>indeed</option><option>linkedin</option><option>ziprecruiter</option>
+          <option>gmail_referral</option><option>company_site</option>
+          <option>referral</option><option selected>other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <select id="m-status">
+          <option>discovered</option><option>tailoring</option><option selected>applied</option>
+          <option>screening</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Sector</label>
+        <select id="m-sector">
+          <option value="">— select —</option>
+          <option>automotive</option><option>aerospace</option>
+          <option>consumer_electronics</option><option>renewable_energy</option>
+          <option>industrial_automation</option><option>semiconductor</option>
+          <option>food_beverage</option><option>mining_materials</option>
+          <option>startup</option><option>other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Applied Date</label>
+        <input type="date" id="m-date" />
+      </div>
+      <div class="field">
+        <label>Comp Low</label><input id="m-comp-low" placeholder="$180,000" />
+      </div>
+      <div class="field">
+        <label>Comp High</label><input id="m-comp-high" placeholder="$220,000" />
+      </div>
+      <div class="field full"><label>Notes</label><textarea id="m-notes"></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="submitApplication()">Log Application</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const API = '';  // same origin
+  let allApps = [];
+  let currentAppId = null;
+  let currentApp = null;
+
+  // ── Utilities ────────────────────────────────────────────────
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' });
+  }
+
+  function statusPill(s) {
+    return `<span class="pill pill-${s}">${s.replace('_', ' ')}</span>`;
+  }
+
+  function toast(msg, type = 'success') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `show ${type}`;
+    setTimeout(() => el.className = '', 3000);
+  }
+
+  // ── Data fetching ────────────────────────────────────────────
+  async function fetchPipeline() {
+    const res = await fetch(`${API}/api/pipeline`);
+    const data = await res.json();
+
+    const order = ['total', 'applied', 'screening', 'phone_screen', 'interview', 'final_round', 'offer', 'accepted', 'rejected'];
+    const labels = {
+      total: 'Total', applied: 'Applied', screening: 'Screening',
+      phone_screen: 'Phone Screen', interview: 'Interview',
+      final_round: 'Final Round', offer: 'Offer',
+      accepted: 'Accepted', rejected: 'Rejected'
+    };
+
+    const cards = document.getElementById('pipeline-cards');
+    const byStatus = data.by_status || {};
+
+    cards.innerHTML = `
+      <div class="card total">
+        <div class="label">Total</div>
+        <div class="count">${data.total}</div>
+      </div>
+      ${order.slice(1).map(s => `
+        <div class="card ${s}">
+          <div class="label">${labels[s] || s}</div>
+          <div class="count">${byStatus[s] || 0}</div>
+        </div>`).join('')}
+    `;
+
+    // Stale
+    const stale = data.stale_applications || [];
+    const staleSection = document.getElementById('stale-section');
+    if (stale.length > 0) {
+      staleSection.style.display = 'block';
+      document.getElementById('stale-list').innerHTML = stale.map(a => `
+        <div class="stale-row">
+          <span class="company">${a.company}</span>
+          <span class="role">${a.role}</span>
+          ${statusPill(a.status)}
+          <span class="days">${a.days_inactive}d inactive</span>
+        </div>`).join('');
+    } else {
+      staleSection.style.display = 'none';
+    }
+  }
+
+  async function fetchApplications() {
+    const res = await fetch(`${API}/api/applications`);
+    allApps = await res.json();
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const status  = document.getElementById('f-status').value;
+    const source  = document.getElementById('f-source').value;
+    const sector  = document.getElementById('f-sector').value;
+    const workday = document.getElementById('f-workday').value;
+    const search  = document.getElementById('f-search').value.toLowerCase();
+
+    let filtered = allApps.filter(a => {
+      if (status  && a.status  !== status)  return false;
+      if (source  && a.source  !== source)  return false;
+      if (sector  && a.sector  !== sector)  return false;
+      if (workday === 'true'  && !a.is_workday) return false;
+      if (workday === 'false' &&  a.is_workday) return false;
+      if (search && !a.company.toLowerCase().includes(search) &&
+                    !a.role.toLowerCase().includes(search))   return false;
+      return true;
+    });
+
+    renderTable(filtered);
+  }
+
+  function renderTable(apps) {
+    const tbody = document.getElementById('app-tbody');
+    if (apps.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8"><div class="empty">
+        <div class="icon">📋</div>No applications found</div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = apps.map(a => `
+      <tr onclick="openDrawer('${a.id}')">
+        <td class="company-cell">
+          ${a.company}
+          ${a.is_workday ? '<span class="workday-badge" style="margin-left:6px">WD</span>' : ''}
+        </td>
+        <td class="role-cell">${a.role}</td>
+        <td>${statusPill(a.status)}</td>
+        <td class="source-cell">${a.source || '—'}</td>
+        <td class="source-cell">${a.sector ? a.sector.replace('_', ' ') : '—'}</td>
+        <td class="date-cell">${fmtDate(a.applied_date)}</td>
+        <td class="date-cell">${fmtDate(a.last_activity)}</td>
+        <td style="color:var(--muted);font-size:16px">›</td>
+      </tr>`).join('');
+  }
+
+  // ── Drawer ───────────────────────────────────────────────────
+  async function openDrawer(id) {
+    currentAppId = id;
+    const res = await fetch(`${API}/api/applications/${id}`);
+    const a = await res.json();
+    currentApp = a;
+
+    // Reset tailor panel
+    document.getElementById('d-jd-text').value = '';
+    document.getElementById('d-tailor-result').style.display = 'none';
+    document.getElementById('d-tailor-running').style.display = 'none';
+
+    document.getElementById('d-company').textContent = a.company;
+    document.getElementById('d-role').textContent = a.role;
+    document.getElementById('d-pill').innerHTML = statusPill(a.status);
+    document.getElementById('d-new-status').value = a.status;
+
+    document.getElementById('d-meta').innerHTML = `
+      <div class="meta-item"><div class="meta-label">Source</div><div class="meta-val">${a.source || '—'}</div></div>
+      <div class="meta-item"><div class="meta-label">Sector</div><div class="meta-val">${a.sector ? a.sector.replace('_', ' ') : '—'}</div></div>
+      <div class="meta-item"><div class="meta-label">Applied</div><div class="meta-val">${fmtDate(a.applied_date)}</div></div>
+      <div class="meta-item"><div class="meta-label">Last Activity</div><div class="meta-val">${fmtDate(a.last_activity)}</div></div>
+      ${a.comp_range_low ? `<div class="meta-item"><div class="meta-label">Comp Range</div><div class="meta-val">${a.comp_range_low} – ${a.comp_range_high || '?'}</div></div>` : ''}
+      ${a.output_folder ? `<div class="meta-item" style="grid-column:1/-1"><div class="meta-label">Output Folder</div><div class="meta-val" style="font-size:11px;color:var(--muted)">${a.output_folder}</div></div>` : ''}
+      ${a.job_url ? `<div class="meta-item" style="grid-column:1/-1"><div class="meta-label">Job URL</div><div class="meta-val"><a href="${a.job_url}" target="_blank" style="color:var(--accent);font-size:12px">Open posting ↗</a></div></div>` : ''}
+    `;
+
+    const events = (a.events || []).slice().reverse();
+    document.getElementById('d-events').innerHTML = events.length === 0
+      ? '<div style="color:var(--muted);font-size:13px">No events yet.</div>'
+      : events.map(e => `
+          <div class="event-row">
+            <div class="event-date">${fmtDate(e.event_date)}</div>
+            <div>
+              <div class="event-type">${e.event_type.replace(/_/g, ' ')}</div>
+              ${e.notes ? `<div class="event-notes">${e.notes}</div>` : ''}
+            </div>
+          </div>`).join('');
+
+    const wdSection = document.getElementById('d-workday-section');
+    wdSection.style.display = a.workday_company_id ? 'block' : 'none';
+    document.getElementById('d-checklist').style.display = 'none';
+
+    document.getElementById('drawer').classList.add('open');
+    document.getElementById('drawer-overlay').classList.add('open');
+  }
+
+  function closeDrawer() {
+    document.getElementById('drawer').classList.remove('open');
+    document.getElementById('drawer-overlay').classList.remove('open');
+    currentAppId = null;
+    currentApp = null;
+  }
+
+  async function runTailoring() {
+    if (!currentApp) return;
+    const jd_text = document.getElementById('d-jd-text').value.trim();
+    if (!jd_text) { toast('Paste a job description first', 'error'); return; }
+
+    document.getElementById('d-tailor-running').style.display = 'flex';
+    document.getElementById('d-tailor-result').style.display = 'none';
+
+    const res = await fetch(`${API}/api/tailor`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        company: currentApp.company,
+        role: currentApp.role,
+        job_url: currentApp.job_url || undefined,
+        jd_text,
+        applied_date: currentApp.applied_date || undefined,
+      }),
+    });
+
+    document.getElementById('d-tailor-running').style.display = 'none';
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      toast(err.detail || 'Tailoring failed — check ANTHROPIC_API_KEY in .env', 'error');
+      return;
+    }
+
+    const data = await res.json();
+    const a = data.analysis || {};
+    const t = data.tailored_sections || {};
+
+    // Analysis summary
+    const keywords = (a.top_keywords || []).join(', ');
+    const priorities = (a.top_3_priorities || []).map(p => `<li>${p}</li>`).join('');
+    document.getElementById('d-tailor-analysis').innerHTML = `
+      <p><strong style="color:var(--text)">Sector:</strong> ${a.sector || '—'} &nbsp;|&nbsp;
+         <strong style="color:var(--text)">Fit:</strong> ${a.fit_notes || '—'}</p>
+      <p style="margin-top:6px"><strong style="color:var(--text)">Top keywords:</strong> ${keywords || '—'}</p>
+      ${priorities ? `<p style="margin-top:6px"><strong style="color:var(--text)">Their top 3 priorities:</strong></p><ul>${priorities}</ul>` : ''}
+    `;
+
+    // Tailored summary
+    document.getElementById('d-tailor-summary').textContent = t.tailored_summary || '—';
+
+    // Bullets
+    const bullets = t.bullet_additions || {};
+    const bulletHtml = Object.entries(bullets).map(([company, list]) =>
+      list.length ? `<p style="margin-top:8px"><strong style="color:var(--text)">${company}:</strong></p><ul>${list.map(b => `<li>${b}</li>`).join('')}</ul>` : ''
+    ).join('');
+    document.getElementById('d-tailor-bullets').innerHTML = bulletHtml || '<p>No new bullets suggested.</p>';
+
+    // Cover letter
+    document.getElementById('d-tailor-cover').textContent = data.cover_letter_text || '—';
+
+    // Output folder
+    document.getElementById('d-tailor-folder').textContent =
+      `Saved to: ${data.output_folder || ''}`;
+
+    document.getElementById('d-tailor-result').style.display = 'block';
+    toast('Tailoring complete ✓');
+  }
+
+  async function updateStatus() {
+    if (!currentAppId) return;
+    const status = document.getElementById('d-new-status').value;
+    const notes  = document.getElementById('d-status-note').value;
+    const res = await fetch(`${API}/api/applications/${currentAppId}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, notes: notes || undefined }),
+    });
+    if (res.ok) {
+      toast('Status updated');
+      document.getElementById('d-status-note').value = '';
+      await openDrawer(currentAppId);
+      await fetchAll();
+    } else {
+      toast('Update failed', 'error');
+    }
+  }
+
+  async function logEvent() {
+    if (!currentAppId) return;
+    const event_type = document.getElementById('d-event-type').value;
+    const notes      = document.getElementById('d-event-note').value;
+    const res = await fetch(`${API}/api/applications/${currentAppId}/events`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_type, notes: notes || undefined }),
+    });
+    if (res.ok) {
+      toast('Event logged');
+      document.getElementById('d-event-note').value = '';
+      await openDrawer(currentAppId);
+    } else {
+      toast('Failed to log event', 'error');
+    }
+  }
+
+  async function fetchChecklist() {
+    if (!currentAppId) return;
+    const res = await fetch(`${API}/api/workday/checklist/${currentAppId}`);
+    const text = await res.text();
+    const pre = document.getElementById('d-checklist');
+    pre.textContent = text;
+    pre.style.display = 'block';
+  }
+
+  // ── Add application modal ────────────────────────────────────
+  function openModal() {
+    // Default date to today
+    document.getElementById('m-date').value = new Date().toISOString().split('T')[0];
+    document.getElementById('modal-overlay').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal-overlay').classList.remove('open');
+  }
+
+  async function submitApplication() {
+    const company = document.getElementById('m-company').value.trim();
+    const role    = document.getElementById('m-role').value.trim();
+    if (!company || !role) { toast('Company and Role are required', 'error'); return; }
+
+    const payload = {
+      company,
+      role,
+      job_url:    document.getElementById('m-url').value.trim() || undefined,
+      source:     document.getElementById('m-source').value,
+      status:     document.getElementById('m-status').value,
+      sector:     document.getElementById('m-sector').value || undefined,
+      applied_date: document.getElementById('m-date').value || undefined,
+      comp_range_low:  document.getElementById('m-comp-low').value.trim() || undefined,
+      comp_range_high: document.getElementById('m-comp-high').value.trim() || undefined,
+      notes:      document.getElementById('m-notes').value.trim() || undefined,
+    };
+
+    const res = await fetch(`${API}/api/applications`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (res.ok) {
+      toast('Application logged ✓');
+      closeModal();
+      // Clear form
+      ['m-company','m-role','m-url','m-notes','m-comp-low','m-comp-high'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      await fetchAll();
+    } else {
+      const err = await res.json();
+      toast(err.detail || 'Failed to log application', 'error');
+    }
+  }
+
+  // ── Keyboard shortcuts ───────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeDrawer(); closeModal(); }
+  });
+
+  // ── Main refresh ─────────────────────────────────────────────
+  async function fetchAll() {
+    await Promise.all([fetchPipeline(), fetchApplications()]);
+    document.getElementById('last-updated').textContent =
+      'Updated ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function refresh() { fetchAll(); }
+
+  // Auto-refresh every 2 minutes
+  setInterval(fetchAll, 120_000);
+
+  // Init
+  fetchAll();
+</script>
+</body>
+</html>
